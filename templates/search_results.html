@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="mb-4">Search Results</h2>
+
+    <!-- Quick refine form (keeps your previous values) -->
+    <form method="post" action="{{ url_for('search') }}" class="row g-3 mb-4">
+        <div class="col-md-4">
+            <label class="form-label">City</label>
+            <input type="text" name="city" class="form-control" value="{{ form_vals.city }}" required>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Check-in</label>
+            <input type="date" name="check_in" class="form-control" value="{{ form_vals.check_in }}" min="{{ today_date }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Check-out</label>
+            <input type="date" name="check_out" class="form-control" value="{{ form_vals.check_out }}" min="{{ today_date }}">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Guests</label>
+            <input type="number" name="min_capacity" class="form-control" value="{{ form_vals.min_capacity }}" min="1">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Min Price</label>
+            <input type="number" name="min_price" class="form-control" value="{{ form_vals.min_price }}" step="10" min="0">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Max Price</label>
+            <input type="number" name="max_price" class="form-control" value="{{ form_vals.max_price }}" step="10" min="0">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Min Rating</label>
+            <select name="min_rating" class="form-select">
+                <option value="0" {% if form_vals.min_rating==0 %}selected{% endif %}>Any</option>
+                <option value="3" {% if form_vals.min_rating==3 %}selected{% endif %}>3+</option>
+                <option value="4" {% if form_vals.min_rating==4 %}selected{% endif %}>4+</option>
+                <option value="5" {% if form_vals.min_rating==5 %}selected{% endif %}>5</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+            <button type="submit" class="btn btn-primary w-100">
+                Refine Search
+            </button>
+        </div>
+    </form>
+
+    <div class="row">
+        {% for result in results %}
+        <div class="col-md-4 mb-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="h5 mb-0">{{ result.hotel_name }}</h3>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="badge bg-secondary">
+                            ★ {{ result.hotel_rating }}
+                        </span>
+                        <span class="text-muted">Room #{{ result.room_number }}</span>
+                    </div>
+
+                    <div class="mb-3">
+                        <p class="mb-1"><strong>Price:</strong> ${{ result.price }}/night</p>
+                        <p class="mb-1"><strong>Type:</strong> {{ result.room_type }}</p>
+                        <p class="mb-1"><strong>Capacity:</strong> {{ result.capacity }} guests</p>
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <a href="{{ url_for('room_details', room_id=result.room_id) }}"
+                                class="btn btn-outline-primary w-100">
+                                Details
+                            </a>
+                        </div>
+                        <div class="col-6">
+                            <a href="{{ url_for('book', room_id=result.room_id) }}" class="btn btn-primary w-100">
+                                Book Now
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="alert alert-info">No rooms found matching your criteria</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

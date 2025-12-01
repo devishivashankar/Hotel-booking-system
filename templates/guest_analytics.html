@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1 text-gray-800"><i class="fas fa-chart-line me-2"></i>Travel Analytics</h1>
+            <p class="text-muted mb-0">Your booking insights and spending trends</p>
+        </div>
+        <a href="{{ url_for('guest_dashboard') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+        </a>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card border-start border-4 border-primary shadow-sm h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col me-2">
+                            <div class="text-xs fw-bold text-primary text-uppercase mb-1">Total Spent</div>
+                            <div class="h5 mb-0 fw-bold text-gray-800">₹{{ "%.2f"|format(analytics.total_spent) }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-rupee-sign fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card border-start border-4 border-success shadow-sm h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col me-2">
+                            <div class="text-xs fw-bold text-success text-uppercase mb-1">Total Bookings</div>
+                            <div class="h5 mb-0 fw-bold text-gray-800">{{ analytics.total_bookings }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-hotel fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card border-start border-4 border-info shadow-sm h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col me-2">
+                            <div class="text-xs fw-bold text-info text-uppercase mb-1">Avg. Booking Value</div>
+                            <div class="h5 mb-0 fw-bold text-gray-800">₹{{ "%.2f"|format(analytics.avg_booking) }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-chart-bar fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card border-start border-4 border-warning shadow-sm h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col me-2">
+                            <div class="text-xs fw-bold text-warning text-uppercase mb-1">Cities Visited</div>
+                            <div class="h5 mb-0 fw-bold text-gray-800">{{ analytics.cities_visited }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-map-marked-alt fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row">
+        <!-- Spending Over Time -->
+        <div class="col-lg-8 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 fw-bold text-primary">Spending Trends (Last 6 Months)</h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="spendingChart" height="80"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Spending by City -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 fw-bold text-primary">Spending by City</h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="cityChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Second Row of Charts -->
+    <div class="row">
+        <!-- Bookings by Month -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 fw-bold text-success">Booking Frequency</h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="bookingFrequencyChart" height="120"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Booking Status Distribution -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 fw-bold text-info">Booking Status</h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="statusChart" height="120"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// Spending Over Time (Line Chart)
+const spendingCtx = document.getElementById('spendingChart').getContext('2d');
+new Chart(spendingCtx, {
+    type: 'line',
+    data: {
+        labels: {{ analytics.spending_months|tojson }},
+        datasets: [{
+            label: 'Spending (₹)',
+            data: {{ analytics.spending_values|tojson }},
+            borderColor: '#4e73df',
+            backgroundColor: 'rgba(78, 115, 223, 0.1)',
+            tension: 0.3,
+            fill: true
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { display: true, position: 'top' }
+        },
+        scales: {
+            y: { beginAtZero: true }
+        }
+    }
+});
+
+// Spending by City (Pie Chart)
+const cityCtx = document.getElementById('cityChart').getContext('2d');
+new Chart(cityCtx, {
+    type: 'doughnut',
+    data: {
+        labels: {{ analytics.city_labels|tojson }},
+        datasets: [{
+            data: {{ analytics.city_values|tojson }},
+            backgroundColor: ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b', '#858796']
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true
+    }
+});
+
+// Booking Frequency (Bar Chart)
+const freqCtx = document.getElementById('bookingFrequencyChart').getContext('2d');
+new Chart(freqCtx, {
+    type: 'bar',
+    data: {
+        labels: {{ analytics.booking_months|tojson }},
+        datasets: [{
+            label: 'Bookings',
+            data: {{ analytics.booking_counts|tojson }},
+            backgroundColor: '#1cc88a'
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { display: false }
+        },
+        scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 1 } }
+        }
+    }
+});
+
+// Booking Status (Doughnut Chart)
+const statusCtx = document.getElementById('statusChart').getContext('2d');
+new Chart(statusCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Confirmed', 'Pending', 'Cancelled'],
+        datasets: [{
+            data: [
+                {{ analytics.confirmed_count }},
+                {{ analytics.pending_count }},
+                {{ analytics.cancelled_count }}
+            ],
+            backgroundColor: ['#1cc88a', '#f6c23e', '#e74a3b']
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true
+    }
+});
+</script>
+{% endblock %}
